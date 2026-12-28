@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aidan Oblepias</title>
+<meta name="description" content="Aidan Oblepias, electrical engineer. Projects, work and contact details.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header>
+  <h1>Aidan Oblepias</h1>
+  <p>I studied electrical engineering at Notre Dame. I like robotics, consumer hardware, cars, space and embedded systems.</p>
+  <p><a href="mailto:aidan.oblepias@gmail.com">Email</a>, <a href="https://github.com/aoblepia">GitHub</a>, <a href="https://www.linkedin.com/in/aidanoblepias">LinkedIn</a>, <a href="https://drive.google.com/file/d/1gVcdjJgDCeXiW06VSuPbL5jiVBZDYGr_/view">Résumé</a></p>
+</header>
+
+<main>
+<section>
+  <h2>Apps</h2>
+  <ul class="apps">
+    <li>
+      <img src="/power-hour/icon.svg" alt="" width="44" height="44">
+      <p><a href="/power-hour/">Power Hour</a><br>Plays a Spotify playlist with a new song every minute. You guess who added each one. Needs Spotify Premium.</p>
+    </li>
+    <li>
+      <img src="/letterboxd/icon.svg" alt="" width="44" height="44">
+      <p><a href="/letterboxd/">Letterboxd ratings lab</a><br>Compares film ratings between friends, with charts and a guessing game.</p>
+    </li>
+  </ul>
+</section>
+
+<section>
+  <h2>Hardware</h2>
+  <div class="photos">
+    <figure>
+      <img src="/img/dies.jpg" alt="Rows of bare gold and green chip dies in a clear tray" width="720" height="540">
+      <figcaption><b>Parity checker chip, 2023.</b> An 8-bit parity checker that I designed in Verilog with classmates. Efabless picked it as one of 40 projects to fabricate on its GFMPW-1 shuttle. These are the bare dies. <a href="https://github.com/aoblepia/efabless-riscv-parity-checker">Source</a></figcaption>
+    </figure>
+    <figure>
+      <img src="/img/lora-board.jpg" alt="Green circuit board wired to a GPS module and antenna, on a laptop keyboard" width="720" height="540">
+      <figcaption><b>LoRa and GPS sensor board, 2023.</b> An RP2040 board that sends position and sensor data for rainforest preservation. Laid out in KiCad, runs FreeRTOS. Made for Notre Dame’s Environmental Change Initiative.</figcaption>
+    </figure>
+  </div>
+  <p><b>1 GHz RF amplifier, 2024.</b> A high-gain amplifier for an AT-41485 transistor, with a double-stub matching network. Designed in Keysight ADS.</p>
+  <p><b>UART transmitter, 2023.</b> A transmit datapath written in <a href="https://google.github.io/xls/">Google XLS</a> and synthesized to Verilog, with a full set of unit tests.</p>
+</section>
+
+<section>
+  <h2>Work</h2>
+  <dl>
+    <dt>Summer 2024</dt>
+    <dd><b>SpaceX</b>, Starlink gateway test engineering<br>Built two test systems: one that load-tests the gateway’s UPS, and one that adds the gateway signal chain to the satellite backhaul bench.</dd>
+    <dt>Fall 2023</dt>
+    <dd><b>Snider Group, Notre Dame</b>, research assistant<br>Schematics and PCB assembly for a clocking board, part of a project on low-power adiabatic computing.</dd>
+    <dt>Summer 2023</dt>
+    <dd><b>General Motors</b>, electrical integration<br>Automated the switchboards that enable, bypass or disable CAN devices on the test benches, and designed an ECM patch panel that cost 70% less than the old one.</dd>
+    <dt>Summer 2022</dt>
+    <dd><b>Burns &amp; McDonnell</b>, power systems consulting<br>Ran grid load simulations for utilities and wrote the team’s procedure for distributed energy studies.</dd>
+  </dl>
+  <p>At Notre Dame I also taught recitations for the embedded systems class, tutored in the EE study room, was president of the IEEE-HKN chapter, led the electrical team for the Robotic Football Club, and worked on the IrishSat ground station.</p>
+</section>
+</main>
+
+</body>
+</html>
