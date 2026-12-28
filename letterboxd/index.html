@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Letterboxd ratings lab</title>
+<meta name="description" content="Compare Letterboxd ratings between friends, explore them by genre, director, decade and more, and play a guessing game with them.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Letterboxd ratings lab</h1><p class="sub">Load ratings, select people, then compare, explore or play. Your files stay in this browser.</p></header>
+
+  <section class="panel" id="people" aria-label="People">
+    <div class="row" id="chips" role="group" aria-label="Loaded people"></div>
+    <p class="hint" id="status" role="status"></p>
+    <details id="load"><summary>Add people</summary>
+      <div class="grid2">
+        <div class="drop" id="drop"><p>Drop files here: <code>.json</code>, <code>.zip</code> or <code>.csv</code></p>
+          <button id="pick" type="button">Choose files</button><input id="file" type="file" accept=".json,.zip,.csv" multiple hidden></div>
+        <div><p><b>Your own account.</b> Open <a href="https://letterboxd.com/settings/data/" target="_blank" rel="noopener">Letterboxd data settings</a>, export your data, and drop the ZIP file here. It includes diary dates.</p>
+          <p><b>Any member.</b> Run <code>python lb.py fetch USER</code>, or <code>await LB.fetch('USER')</code> in the Letterboxd console, and drop the JSON file here.</p>
+          <p class="hint">Letterboxd does not let other websites read its pages, so this page cannot get ratings by itself.</p></div>
+      </div>
+      <div class="row"><button id="demo" type="button">Load demo people</button><button id="forget" type="button">Remove all people</button></div>
+    </details>
+  </section>
+
+  <div id="main" hidden>
+    <section class="panel" aria-label="Filters"><details id="filterBox"><summary style="margin:0 0 10px">Filters</summary><div class="row filters" id="filters">
+      <label>From <input type="number" data-f="from" placeholder="1900" min="1870" max="2100"></label>
+      <label>To <input type="number" data-f="to" placeholder="2030" min="1870" max="2100"></label>
+      <label>Genre <select data-f="genre"><option value="">Any</option></select></label>
+      <label>Min stars <select data-f="min"></select></label>
+      <label>Max stars <select data-f="max"></select></label>
+      <label class="grow">Director or actor <input type="search" data-f="person" list="names" placeholder="Any"></label><datalist id="names"></datalist>
+      <label class="check"><input type="checkbox" data-f="liked"> Liked only</label>
+      <button type="button" id="reset">Reset</button></div></details>
+      <p class="hint" id="filterNote"></p></section>
+    <nav class="tabs" role="tablist" aria-label="Views" id="tabs"></nav>
+    <div id="view" role="tabpanel" tabindex="-1"></div>
+  </div>
+  <footer class="hint">Genre, director and cast data: <a href="https://github.com/prust/wikipedia-movie-data">wikipedia-movie-data</a>, from Wikipedia (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA</a>). It covers American films up to 2023, so some films have no such data. This site is not connected to Letterboxd.</footer>
+</div>
+<div class="tip" id="tip"></div>
+<noscript>This page needs JavaScript.</noscript>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
