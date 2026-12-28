@@ -1,9 +1,12 @@
 # aoblepia.github.io
 
-My site. Plain HTML and CSS, no build step.
+A plain page that links to my sites. HTML and CSS, no build step.
 
-- `index.html`, `style.css`: the home page
-- `power-hour/`: Power Hour
-- `letterboxd/`: Letterboxd ratings lab
+To add a site:
 
-To run it locally: `python3 -m http.server`, then open http://localhost:8000.
+1. Put it in its own folder here, or use the address of a site that is somewhere else.
+2. In `index.html`, copy one `<li>` block and change the link, icon and text.
+
+Sites here: `power-hour/`, `letterboxd/`.
+
+The old site is on the `archive/old-site` branch.
