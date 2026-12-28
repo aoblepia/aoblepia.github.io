@@ -34,6 +34,8 @@ body.normal .social-only { display: none; }
 .link { text-decoration: underline; text-underline-offset: 3px; font-weight: 700; min-height: 44px; }
 .icon { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 14px; }
 .icon svg { width: 26px; height: 26px; fill: currentColor; }
+#mark svg { fill: none; }
+#mark[aria-pressed=true] svg { fill: currentColor; }
 .icon:hover, .pill:hover { background: color-mix(in srgb, currentColor 14%, transparent); }
 
 /* ---------- Screens ---------- */
@@ -201,6 +203,7 @@ dialog select { background: #f3ead0; }
   #answer { font-size: clamp(2.2rem, min(11vw, 7dvh), 5rem); }
 }
 @media (max-width: 560px) {
+  #fullscreen { display: none; }
   #playlist-grid { grid-template-columns: 1fr; gap: 6px; }
   #playlist-grid > button { display: grid; grid-template-columns: 68px minmax(0, 1fr); column-gap: 14px; align-items: center; min-height: 76px; }
   #playlist-grid img, #playlist-grid .noart { grid-row: 1 / 3; }

@@ -179,6 +179,7 @@ export async function getTracks(playlistId, onProgress) {
       uri: t.uri,
       name: t.name,
       artist: (t.artists || []).map(a => a.name).join(', ') || 'Unknown artist',
+      mainArtist: t.artists?.[0]?.name || '',
       art: pickImage(t.album?.images, 600),
       thumb: pickImage(t.album?.images, 60),
       durationMs: t.duration_ms || 0,

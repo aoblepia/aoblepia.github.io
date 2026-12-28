@@ -45,11 +45,10 @@ export function buildQueue(tracks, { rounds = 60, random = true, even = false } 
   return queue.slice(0, want);
 }
 
-// Start in the middle, but leave enough of the song to fill the round.
-export function startPosition(durationMs, roundSec, fromMiddle) {
-  if (!fromMiddle || !durationMs) return 0;
+// Start at the time that is given, but leave enough of the song to fill the round.
+export function startPosition(durationMs, roundSec, wantedSec) {
   const latest = durationMs - roundSec * 1000 - 2000;
-  return Math.max(0, Math.floor(Math.min(durationMs / 2, latest)));
+  return Math.max(0, Math.floor(Math.min(wantedSec * 1000, latest)));
 }
 
 // Give each name an equal block of songs, in playlist order.

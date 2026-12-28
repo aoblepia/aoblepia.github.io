@@ -2,6 +2,7 @@
 import * as spotify from './spotify.js';
 import { createPlayer } from './player.js';
 import { buildQueue, startPosition, splitByOrder, formatTime, RoundClock } from './game.js';
+import { lookUp, getMark, setMark } from './hook.js';
 import { artColor, unlockAudio, coin, flash, keepAwake } from './effects.js';
 import { isDemo, demoSpotify, demoPlayer } from './demo.js';
 
@@ -35,10 +36,12 @@ function fail(e) {
 const settingsKey = isDemo ? 'ph_demo_settings' : 'ph_settings';
 const settings = {
   mode: 'social', rounds: 60, roundSec: 60, revealSec: 45, random: true, even: false,
-  middle: true, coin: true, flash: true, volume: 80, message: '',
+  startAt: 'best', coin: true, flash: true, volume: 80, message: '',
   ...(isDemo && { roundSec: 20, revealSec: 10 }),
   ...store.get(settingsKey, {}),
 };
+if (settings.middle === false) settings.startAt = 'start'; // from an older version
+delete settings.middle;
 
 // The same setting can show in two places, so every change updates all of them.
 function syncSettings() {
@@ -66,7 +69,7 @@ document.addEventListener('input', e => {
   const key = e.target.dataset.set;
   if (key) {
     settings[key] = e.target.type === 'checkbox' ? e.target.checked
-      : key === 'message' ? e.target.value : Number(e.target.value);
+      : ['message', 'startAt'].includes(key) ? e.target.value : Number(e.target.value);
     if (key === 'volume') player.setVolume(settings.volume / 100);
   } else if (e.target.name === 'mode') settings.mode = e.target.value;
   else return;
@@ -314,6 +317,18 @@ $('start').onclick = startGame;
 $('again').onclick = startGame;
 $('other').onclick = () => { show('playlists'); loadPlaylists(); };
 
+// Seconds into the song: a saved mark first, then the chosen setting.
+async function wantedStart(song, patience) {
+  const mark = getMark(song);
+  if (mark !== undefined) return mark;
+  if (settings.startAt === 'start') return 0;
+  let best = null;
+  if (settings.startAt === 'best' && !isDemo) {
+    best = await Promise.race([lookUp(song), new Promise(r => setTimeout(r, patience, null))]);
+  }
+  return best ?? song.durationMs / 2000;
+}
+
 async function playRound() {
   const turn = ++game.turn;
   const song = game.queue[game.index];
@@ -324,7 +339,10 @@ async function playRound() {
   drawSong(song);
   setRunning(false, true);
   try {
-    const ok = await player.play(song.uri, startPosition(song.durationMs, settings.roundSec, settings.middle));
+    const wanted = await wantedStart(song, 2500);
+    if (turn !== game.turn || !game.on) return;
+    game.startMs = startPosition(song.durationMs, settings.roundSec, wanted);
+    const ok = await player.play(song.uri, game.startMs);
     if (!ok || turn !== game.turn || !game.on) return;
     game.loading = false;
     game.started = true;
@@ -368,7 +386,34 @@ function drawSong(song) {
   }
   const next = game.queue[game.index + 1];
   if (next?.art) new Image().src = next.art;
+  if (settings.startAt === 'best' && !isDemo) {
+    for (const s of game.queue.slice(game.index, game.index + 4)) if (getMark(s) === undefined) lookUp(s);
+  }
+  drawMark(song);
 }
+
+function drawMark(song) {
+  const on = getMark(song) !== undefined;
+  $('mark').setAttribute('aria-pressed', on);
+  $('mark').setAttribute('aria-label', on ? 'Remove the saved start of this song' : 'Start this song here next time');
+  $('mark').title = $('mark').getAttribute('aria-label');
+}
+
+function toggleMark() {
+  if (!game.on || !game.started) return;
+  const song = game.queue[game.index];
+  if (getMark(song) !== undefined) {
+    setMark(song, null);
+    toast('The saved start is removed.');
+  } else {
+    // People press the button after they hear the good part, so go back a little.
+    const sec = Math.max(0, Math.round((game.startMs + clock.elapsedMs) / 1000) - 5);
+    setMark(song, sec);
+    toast(`Next time, this song starts at ${formatTime(sec)}.`);
+  }
+  drawMark(song);
+}
+$('mark').onclick = toggleMark;
 
 function draw() {
   if (!game.on) return;
@@ -462,7 +507,7 @@ $('fullscreen').onclick = toggleFullscreen;
 
 addEventListener('keydown', e => {
   if (current !== 'game' || $('settings').open || e.ctrlKey || e.metaKey || e.altKey) return;
-  const action = { ' ': togglePlay, ArrowRight: () => move(1), ArrowLeft: () => move(-1), f: toggleFullscreen }[e.key];
+  const action = { ' ': togglePlay, ArrowRight: () => move(1), ArrowLeft: () => move(-1), f: toggleFullscreen, s: toggleMark }[e.key];
   if (!action || e.repeat) return;
   e.preventDefault();
   action();

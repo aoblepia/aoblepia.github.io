@@ -18,6 +18,7 @@
   <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></symbol>
   <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 5.5v13a1 1 0 0 0 1.55.83L16 13v5.5a1.5 1.5 0 0 0 3 0v-13a1.5 1.5 0 0 0-3 0V11L6.55 4.67A1 1 0 0 0 5 5.5Z"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M4 7h9m6 0h1M4 17h1m6 0h9"/><circle cx="16" cy="7" r="2.6" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="8" cy="17" r="2.6" fill="none" stroke="currentColor" stroke-width="2.2"/></symbol>
+  <symbol id="i-mark" viewBox="0 0 24 24"><path stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" d="M6 4h12v16l-6-4.5L6 20Z"/></symbol>
   <symbol id="i-full" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="m6 6 12 12M18 6 6 18"/></symbol>
 </svg>
@@ -67,6 +68,8 @@
           <select id="s-rounds" data-set="rounds"><option value="10">10</option><option value="20">20</option><option value="30">30</option><option value="60">60</option><option value="100">100</option><option value="0">Every song once</option></select></div>
         <div class="range"><label for="s-round">Round length</label><output data-out="roundSec"></output><input type="range" id="s-round" min="15" max="300" step="5" data-set="roundSec"></div>
         <div class="range social-only"><label for="s-reveal">Show the name after</label><output data-out="revealSec"></output><input type="range" id="s-reveal" min="5" step="5" data-set="revealSec"></div>
+        <div class="row"><label for="s-start">Start songs at</label>
+          <select id="s-start" data-set="startAt"><option value="best">Best part (chorus or drop)</option><option value="middle">Middle</option><option value="start">Beginning</option></select></div>
         <label class="row">Random order<input type="checkbox" class="switch" data-set="random"></label>
         <label class="row social-only">Equal turns for each player<input type="checkbox" class="switch" data-set="even"></label>
         <p class="total" id="total"></p>
@@ -92,6 +95,7 @@
   <header class="bar">
     <strong id="round-label"></strong>
     <span class="tools">
+      <button class="icon" id="mark" aria-label="Start this song here next time" aria-pressed="false"><svg><use href="#i-mark"/></svg></button>
       <button class="icon" id="fullscreen" aria-label="Full screen"><svg><use href="#i-full"/></svg></button>
       <button class="icon" id="open-settings" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
       <button class="pill" id="end">End</button>
@@ -141,7 +145,8 @@
   <div class="range"><label for="g-volume">Volume in this browser</label><output data-out="volume"></output><input type="range" id="g-volume" min="0" max="100" step="5" data-set="volume"></div>
   <div class="range"><label for="g-round">Round length</label><output data-out="roundSec"></output><input type="range" id="g-round" min="15" max="300" step="5" data-set="roundSec"></div>
   <div class="range social-only"><label for="g-reveal">Show the name after</label><output data-out="revealSec"></output><input type="range" id="g-reveal" min="5" step="5" data-set="revealSec"></div>
-  <label class="row">Start songs in the middle<input type="checkbox" class="switch" data-set="middle"></label>
+  <div class="row"><label for="g-start">Start songs at</label><select id="g-start" data-set="startAt"><option value="best">Best part</option><option value="middle">Middle</option><option value="start">Beginning</option></select></div>
+  <p class="hint">Best part is the chorus or the drop. The app sends song names to lrclib.net to find it. If it finds nothing, the song starts in the middle.</p>
   <label class="row">Coin on each new song<input type="checkbox" class="switch" data-set="coin"></label>
   <label class="row">Flash on each new round<input type="checkbox" class="switch" data-set="flash"></label>
   <div class="row social-only"><label for="g-message">Message with the name</label>
