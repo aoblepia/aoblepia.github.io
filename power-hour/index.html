@@ -69,19 +69,20 @@
         <div class="range"><label for="s-round">Round length</label><output data-out="roundSec"></output><input type="range" id="s-round" min="15" max="300" step="5" data-set="roundSec"></div>
         <div class="range social-only"><label for="s-reveal">Show the name after</label><output data-out="revealSec"></output><input type="range" id="s-reveal" min="5" step="5" data-set="revealSec"></div>
         <div class="row"><label for="s-start">Start songs at</label>
-          <select id="s-start" data-set="startAt"><option value="best">Best part (chorus or drop)</option><option value="middle">Middle</option><option value="start">Beginning</option></select></div>
+          <select id="s-start" data-set="startAt"><option value="middle">Middle</option><option value="start">Beginning</option></select></div>
+        <label class="row"><span>Find the best part <small>Experimental. Starts at the chorus or the drop.</small></span><input type="checkbox" class="switch" data-set="bestPart"></label>
         <label class="row">Random order<input type="checkbox" class="switch" data-set="random"></label>
         <label class="row social-only">Equal turns for each player<input type="checkbox" class="switch" data-set="even"></label>
         <p class="total" id="total"></p>
       </section>
       <section class="social-only" id="people-box">
         <h3>Players</h3>
+        <div class="row"><label for="list-by">Whose song is it?</label>
+          <select id="list-by"><option value="blocks">Groups, in playlist order</option><option value="adder">Who added it on Spotify</option></select></div>
+        <div class="row" id="size-row"><label for="list-size">Songs for each person</label><input type="number" id="list-size" min="1" max="1000" inputmode="numeric"></div>
+        <label class="row">Show the place on their list<input type="checkbox" class="switch" data-set="showPlace"></label>
         <p id="people-note"></p>
         <div id="people"></div>
-        <details id="split"><summary>Split the playlist by order</summary>
-          <p>Use this if one person added all the songs. Each name gets an equal block, from the top of the playlist.</p>
-          <form id="split-form"><input id="split-names" aria-label="Names in playlist order" placeholder="Riley, Sam, Jo" autocomplete="off"><button>Split</button></form>
-        </details>
         <details id="tag"><summary>Tag songs one at a time</summary><div id="songs"></div></details>
         <datalist id="names"></datalist>
       </section>
@@ -145,8 +146,9 @@
   <div class="range"><label for="g-volume">Volume in this browser</label><output data-out="volume"></output><input type="range" id="g-volume" min="0" max="100" step="5" data-set="volume"></div>
   <div class="range"><label for="g-round">Round length</label><output data-out="roundSec"></output><input type="range" id="g-round" min="15" max="300" step="5" data-set="roundSec"></div>
   <div class="range social-only"><label for="g-reveal">Show the name after</label><output data-out="revealSec"></output><input type="range" id="g-reveal" min="5" step="5" data-set="revealSec"></div>
-  <div class="row"><label for="g-start">Start songs at</label><select id="g-start" data-set="startAt"><option value="best">Best part</option><option value="middle">Middle</option><option value="start">Beginning</option></select></div>
-  <p class="hint">Best part is the chorus or the drop. The app sends song names to lrclib.net to find it. If it finds nothing, the song starts in the middle.</p>
+  <div class="row"><label for="g-start">Start songs at</label><select id="g-start" data-set="startAt"><option value="middle">Middle</option><option value="start">Beginning</option></select></div>
+  <label class="row"><span>Find the best part <small>Experimental</small></span><input type="checkbox" class="switch" data-set="bestPart"></label>
+  <p class="hint">Starts at the chorus or the drop. The app sends song names to lrclib.net to find it. If it finds nothing, the song uses the setting above.</p>
   <label class="row">Coin on each new song<input type="checkbox" class="switch" data-set="coin"></label>
   <label class="row">Flash on each new round<input type="checkbox" class="switch" data-set="flash"></label>
   <div class="row social-only"><label for="g-message">Message with the name</label>

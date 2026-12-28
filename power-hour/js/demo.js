@@ -23,9 +23,17 @@ function cover(hue, i) {
 
 const tracks = songs.map(([name, artist, hue], i) => {
   const art = cover(hue, i);
-  return { uri: `demo:${i}`, name, artist, art, thumb: art, durationMs: 200000, addedBy: people[i % people.length][0] };
+  return { position: i, uri: `demo:${i}`, name, artist, art, thumb: art, durationMs: 200000, addedBy: people[i % people.length][0] };
 });
-const lists = [['Friday night', 12, 0], ['Road trip, everyone adds five', 12, 3], ['Kitchen classics', 12, 8], ['New year warm-up', 12, 5]]
+// Sample data for top 100 lists: 430 songs, so the fifth list is short.
+const A = ['Midnight', 'Plastic', 'Golden', 'Borrowed', 'Electric', 'Lonely', 'Summer', 'Broken', 'Velvet', 'Second-hand'];
+const B = ['Highway', 'Telephone', 'Parade', 'Sweater', 'Weather', 'Kingdom', 'Balcony', 'Radio', 'Motel', 'Orchard'];
+const top100s = Array.from({ length: 430 }, (_, i) => ({
+  ...tracks[(i * 7) % tracks.length],
+  uri: `demo:top${i}`, position: i, addedBy: 'p1',
+  name: `${A[i % 10]} ${B[Math.floor(i / 10) % 10]}${i >= 100 ? ` ${Math.floor(i / 100) + 1}` : ''}`,
+}));
+const lists = [['Everyone\'s top 100', 430, 6], ['Friday night', 12, 0], ['Road trip, everyone adds five', 12, 3], ['Kitchen classics', 12, 8], ['New year warm-up', 12, 5]]
   .map(([name, count, i]) => ({ id: `demo${i}`, name, count, owner: 'Demo', image: tracks[i].art }));
 
 export const isDemo = new URLSearchParams(location.search).has('demo') || document.documentElement.hasAttribute('data-demo');
@@ -34,7 +42,7 @@ export const demoSpotify = {
   getMe: async () => ({ id: 'p1', name: 'Demo player', image: '' }),
   getPlaylists: async () => lists,
   getPlaylist: async () => lists[0],
-  getTracks: async () => tracks.map(t => ({ ...t })),
+  getTracks: async id => (id === 'demo6' ? top100s : tracks).map(t => ({ ...t })),
   getUserName: async id => people.find(p => p[0] === id)?.[1] ?? null,
 };
 

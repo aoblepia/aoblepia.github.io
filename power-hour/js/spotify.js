@@ -172,10 +172,11 @@ export const getPlaylist = async id => toPlaylist(await api(`/playlists/${encode
 
 export async function getTracks(playlistId, onProgress) {
   const items = await allPages(`/playlists/${encodeURIComponent(playlistId)}/items?limit=50`, onProgress);
-  return items.flatMap(entry => {
-    const t = entry.item ?? entry.track; // new name first, old name as a fallback
+  return items.flatMap((entry, position) => {
+    const t = entry?.item ?? entry?.track; // new name first, old name as a fallback
     if (!t?.uri || t.is_local || (t.type && t.type !== 'track')) return [];
     return [{
+      position, // skipped entries still count, so list places stay correct
       uri: t.uri,
       name: t.name,
       artist: (t.artists || []).map(a => a.name).join(', ') || 'Unknown artist',

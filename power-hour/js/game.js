@@ -51,9 +51,28 @@ export function startPosition(durationMs, roundSec, wantedSec) {
   return Math.max(0, Math.floor(Math.min(wantedSec * 1000, latest)));
 }
 
-// Give each name an equal block of songs, in playlist order.
-export function splitByOrder(count, names) {
-  return Array.from({ length: count }, (_, i) => names[Math.floor((i * names.length) / count)]);
+// Put each song on a person's list, and give it its place on that list.
+// by 'blocks': the playlist is one list after another, `size` songs each.
+//   With 100 songs each, song 105 is number 5 on the second list.
+// by 'adder': one list for each person who added songs on Spotify.
+// `position` is the real place in the playlist (from 0), so a missing song does not move the others.
+export function makeLists(tracks, { by, size }) {
+  const lists = new Map();
+  const end = Math.max(0, ...tracks.map(t => t.position + 1));
+  const placed = tracks.map(t => {
+    const n = Math.floor(t.position / size);
+    const key = by === 'blocks' ? `list${n + 1}` : t.addedBy || '';
+    if (!lists.has(key)) {
+      lists.set(key, by === 'blocks'
+        ? { key, number: n + 1, from: n * size + 1, to: Math.min((n + 1) * size, end), songs: 0, length: Math.min(size, end - n * size) }
+        : { key, songs: 0, length: 0 });
+    }
+    const list = lists.get(key);
+    list.songs++;
+    if (by !== 'blocks') list.length++;
+    return { ...t, list: key, place: by === 'blocks' ? (t.position % size) + 1 : list.songs };
+  });
+  return { tracks: placed.map(t => ({ ...t, listLength: lists.get(t.list).length })), lists: [...lists.values()] };
 }
 
 export function formatTime(sec) {

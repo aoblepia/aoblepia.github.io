@@ -1,7 +1,7 @@
 // Screens, setup and the game loop.
 import * as spotify from './spotify.js';
 import { createPlayer } from './player.js';
-import { buildQueue, startPosition, splitByOrder, formatTime, RoundClock } from './game.js';
+import { buildQueue, startPosition, makeLists, formatTime, RoundClock } from './game.js';
 import { lookUp, getMark, setMark } from './hook.js';
 import { artColor, unlockAudio, coin, flash, keepAwake } from './effects.js';
 import { isDemo, demoSpotify, demoPlayer } from './demo.js';
@@ -36,7 +36,7 @@ function fail(e) {
 const settingsKey = isDemo ? 'ph_demo_settings' : 'ph_settings';
 const settings = {
   mode: 'social', rounds: 60, roundSec: 60, revealSec: 45, random: true, even: false,
-  startAt: 'best', coin: true, flash: true, volume: 80, message: '',
+  startAt: 'middle', bestPart: false, showPlace: true, coin: true, flash: true, volume: 80, message: '',
   ...(isDemo && { roundSec: 20, revealSec: 10 }),
   ...store.get(settingsKey, {}),
 };
@@ -213,37 +213,85 @@ async function choose(p) {
 
 const namesKey = isDemo ? 'ph_demo_names' : 'ph_names';
 const names = store.get(namesKey, {}); // Spotify user ID -> name to show
-let adders = []; // [{ id, count }]
+const configs = store.get(isDemo ? 'ph_demo_lists' : 'ph_lists', {}); // playlist ID -> { by, size, names }
+let config = null;
+let lists = [];
 
 async function prepare(p, list) {
-  const counts = new Map();
-  for (const t of list) if (t.addedBy) counts.set(t.addedBy, (counts.get(t.addedBy) || 0) + 1);
-  for (const id of counts.keys()) {
-    if (names[id]) continue;
-    names[id] = id === me.id ? me.name : (await source.getUserName(id)) || '';
+  for (const id of new Set(list.map(t => t.addedBy).filter(Boolean))) {
+    names[id] ||= id === me.id ? me.name : (await source.getUserName(id)) || '';
   }
   playlist = p;
+  // Playlists are one top 100 after another. A short playlist has no second list,
+  // so there the person who added each song is the better guess.
+  config = { by: list.length > 100 ? 'blocks' : 'adder', size: 100, names: {}, ...configs[p.id] };
   tracks = list;
-  adders = [...counts].map(([id, count]) => ({ id, count }));
   $('picked-name').textContent = p.name;
   $('picked-count').textContent = `${list.length} song${list.length === 1 ? '' : 's'}`;
   $('picked-art').src = p.image || list[0].thumb;
-  $('split').open = $('tag').open = false;
+  $('tag').open = false;
+  $('list-by').value = config.by;
+  $('list-size').value = config.size;
+  regroup();
+}
+
+function saveConfig() {
+  configs[playlist.id] = config;
+  store.set(isDemo ? 'ph_demo_lists' : 'ph_lists', configs);
+}
+
+function regroup() {
+  ({ tracks, lists } = makeLists(tracks, config));
+  if (config.by === 'blocks') suggestNames();
+  $('size-row').hidden = config.by !== 'blocks';
   $('songs').replaceChildren();
+  if ($('tag').open) drawSongs();
   drawPeople();
   syncSettings();
 }
 
+// If each list was added by a different person on Spotify, use those names.
+function suggestNames() {
+  const owners = lists.map(l => {
+    const ids = new Set(tracks.filter(t => t.list === l.key).map(t => t.addedBy));
+    return ids.size === 1 ? [...ids][0] : null;
+  });
+  const clear = new Set(owners).size === lists.length;
+  lists.forEach((l, i) => { l.fallback = (clear && names[owners[i]]) || `Person ${l.number}`; });
+}
+
+$('list-by').onchange = () => { config.by = $('list-by').value; saveConfig(); regroup(); };
+$('list-size').onchange = () => {
+  config.size = Math.min(1000, Math.max(1, Math.round(Number($('list-size').value)) || 100));
+  $('list-size').value = config.size;
+  saveConfig();
+  regroup();
+};
+
+const listName = key => (config.by === 'blocks'
+  ? config.names[key]?.trim() || lists.find(l => l.key === key)?.fallback
+  : names[key]) || '';
+
 // A tag on one song wins over the name of the person who added it.
-const playerOf = t => (t.tag ?? names[t.addedBy] ?? '').trim();
+const playerOf = t => (t.tag ?? listName(t.list)).trim();
 const allPlayers = () => [...new Set(tracks.map(playerOf).filter(Boolean))];
 
 function drawPeople() {
-  $('people').replaceChildren(...adders.map(({ id, count }, i) => {
-    const input = el('input', { id: `person-${i}`, value: names[id] || '', placeholder: `Name for ${id}`, autocomplete: 'off', maxLength: 40 });
-    input.setAttribute('aria-label', `Name for Spotify user ${id}`);
-    input.oninput = () => { names[id] = input.value; store.set(namesKey, names); peopleNote(); };
-    return el('label', {}, input, el('span', { textContent: `${count} song${count === 1 ? '' : 's'}` }));
+  const blocks = config.by === 'blocks';
+  $('people').replaceChildren(...lists.filter(l => l.key).map((l, i) => {
+    const input = el('input', {
+      id: `person-${i}`, autocomplete: 'off', maxLength: 40,
+      value: (blocks ? config.names[l.key] : names[l.key]) || '',
+      placeholder: blocks ? l.fallback : `Name for ${l.key}`,
+    });
+    const range = blocks ? `${l.from} to ${l.to}` : `${l.songs} song${l.songs === 1 ? '' : 's'}`;
+    input.setAttribute('aria-label', blocks ? `Name for songs ${range}` : `Name for Spotify user ${l.key}`);
+    input.oninput = () => {
+      if (blocks) { config.names[l.key] = input.value; saveConfig(); }
+      else { names[l.key] = input.value; store.set(namesKey, names); }
+      peopleNote();
+    };
+    return el('label', {}, input, el('span', { textContent: range }));
   }));
   peopleNote();
 }
@@ -251,30 +299,19 @@ function drawPeople() {
 function peopleNote() {
   const missing = tracks.filter(t => !playerOf(t)).length;
   $('people-note').textContent =
-    tracks.some(t => t.tag) ? `${allPlayers().length} players: ${allPlayers().join(', ')}.`
-      : adders.length <= 1 ? 'One person added all these songs. Split the playlist, or tag songs, so there is something to guess.'
+    lists.length <= 1 ? 'All these songs are on one list. Change the options above, or tag songs, so there is something to guess.'
+      : config.by === 'blocks' ? `The first ${config.size} songs are the first person's list, the next ${config.size} are the second person's, and so on. Type their names.`
         : missing ? `Type a name for each player. ${missing} songs have no name yet.`
           : 'These people added the songs. Change a name if you want a nickname.';
   $('names').replaceChildren(...allPlayers().map(value => el('option', { value })));
 }
-
-$('split-form').onsubmit = e => {
-  e.preventDefault();
-  const list = $('split-names').value.split(',').map(s => s.trim()).filter(Boolean);
-  if (list.length < 2) return toast('Type two or more names, with a comma between them.');
-  splitByOrder(tracks.length, list).forEach((name, i) => { tracks[i].tag = name; });
-  $('songs').replaceChildren();
-  if ($('tag').open) drawSongs();
-  peopleNote();
-  toast(`${tracks.length} songs split between ${list.length} players.`);
-};
 
 function drawSongs() {
   $('songs').replaceChildren(...tracks.map((t, i) => {
     const input = el('input', { id: `song-${i}`, value: playerOf(t), placeholder: 'Name', autocomplete: 'off', maxLength: 40 });
     input.setAttribute('list', 'names');
     input.setAttribute('aria-label', `Who added ${t.name}`);
-    input.onchange = () => { t.tag = input.value.trim() || undefined; peopleNote(); };
+    input.onchange = () => { const v = input.value.trim(); t.tag = v && v !== listName(t.list) ? v : undefined; peopleNote(); };
     return el('div', { className: 'tagrow' }, thumb(t.thumb),
       el('div', {}, el('b', { textContent: t.name }), el('span', { textContent: t.artist })), input);
   }));
@@ -301,14 +338,17 @@ function startGame() {
   player.unlock();
   unlockAudio();
   const social = settings.mode === 'social';
-  const list = tracks.map(t => ({ ...t, player: social ? playerOf(t) : '' }));
+  // A tagged song is not from this list, so it has no place.
+  const list = tracks.map(t => ({ ...t, player: social ? playerOf(t) : '', place: social && !t.tag && playerOf(t) ? t.place : 0 }));
   Object.assign(game, {
     on: true, index: 0, completed: 0, played: [],
     queue: buildQueue(list, { rounds: settings.rounds, random: settings.random, even: social && settings.even }),
     players: social ? allPlayers() : [],
   });
-  $('hour').replaceChildren(...game.queue.map(() => el('i')));
-  $('hour').style.gap = game.queue.length > 120 ? '0' : '';
+  // One tick for each round. A very long game gets one plain bar, because the ticks do not fit.
+  game.ticks = game.queue.length <= 120;
+  $('hour').replaceChildren(...(game.ticks ? game.queue : [0]).map(() => el('i')));
+  $('hour').classList.toggle('plain', !game.ticks);
   show('game');
   keepAwake(true);
   playRound();
@@ -321,12 +361,11 @@ $('other').onclick = () => { show('playlists'); loadPlaylists(); };
 async function wantedStart(song, patience) {
   const mark = getMark(song);
   if (mark !== undefined) return mark;
-  if (settings.startAt === 'start') return 0;
   let best = null;
-  if (settings.startAt === 'best' && !isDemo) {
+  if (settings.bestPart && !isDemo) {
     best = await Promise.race([lookUp(song), new Promise(r => setTimeout(r, patience, null))]);
   }
-  return best ?? song.durationMs / 2000;
+  return best ?? (settings.startAt === 'start' ? 0 : song.durationMs / 2000);
 }
 
 async function playRound() {
@@ -375,7 +414,7 @@ function drawSong(song) {
   $('answer').textContent = '';
   // With many players the names do not fit, so only the question shows.
   $('chips').replaceChildren(...(game.players.length <= 10 ? game.players : []).map(textContent => el('span', { textContent })));
-  [...$('hour').children].forEach((tick, i) => tick.style.setProperty('--fill', i < game.index ? '100%' : '0%'));
+  if (game.ticks) [...$('hour').children].forEach((tick, i) => tick.style.setProperty('--fill', i < game.index ? '100%' : '0%'));
   if (song.art) {
     artColor(song.art).then(({ hue, strength }) => {
       if (game.queue[game.index] !== song) return;
@@ -386,7 +425,7 @@ function drawSong(song) {
   }
   const next = game.queue[game.index + 1];
   if (next?.art) new Image().src = next.art;
-  if (settings.startAt === 'best' && !isDemo) {
+  if (settings.bestPart && !isDemo) {
     for (const s of game.queue.slice(game.index, game.index + 4)) if (getMark(s) === undefined) lookUp(s);
   }
   drawMark(song);
@@ -424,14 +463,16 @@ function draw() {
   if ($('count').textContent !== text) $('count').textContent = text;
   $('count').classList.toggle('last', left <= 5 && clock.running);
   $('border').style.strokeDashoffset = -(sec / round);
-  $('hour').children[game.index]?.style.setProperty('--fill', `${(sec / round) * 100}%`);
+  if (game.ticks) $('hour').children[game.index]?.style.setProperty('--fill', `${(sec / round) * 100}%`);
+  else $('hour').firstChild.style.setProperty('--fill', `${((game.index + sec / round) / game.queue.length) * 100}%`);
   if (settings.mode === 'social' && !game.shown && game.started && sec >= settings.revealSec) reveal();
 }
 
 function reveal() {
   game.shown = true;
-  const name = game.queue[game.index].player;
-  $('answer').textContent = name || 'Nobody knows';
+  const { player: name, place, listLength } = game.queue[game.index];
+  $('answer').replaceChildren(el('span', { textContent: name || 'Nobody knows' }));
+  if (place && settings.showPlace) $('answer').append(' ', el('b', { textContent: `#${place} of ${listLength}` }));
   $('guess-label').textContent = name ? ['Added by', settings.message].filter(Boolean).join('. ') : 'This song has no name';
   $('guess').classList.add('shown');
 }
@@ -475,7 +516,7 @@ function stopGame() {
 }
 
 const songItem = (s, n) => el('li', {}, el('b', { textContent: n }),
-  el('div', {}, el('b', { textContent: s.name }), el('span', { textContent: s.artist })), el('em', { textContent: s.player || '' }));
+  el('div', {}, el('b', { textContent: s.name }), el('span', { textContent: s.artist })), el('em', { textContent: [s.player, s.player && s.place && settings.showPlace ? `#${s.place}` : ''].filter(Boolean).join(' ') }));
 
 function finish() {
   stopGame();
